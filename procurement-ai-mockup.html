@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Enhanced Order Details</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F4F3EF; --surface:#fff; --border:#E0DED8; --text:#1A1917; --muted:#7A7870;
+    --accent:#2563EB; --accent-light:#EFF4FF;
+    --ai:#6D28D9; --ai-light:#F5F3FF; --ai-border:#DDD6FE;
+    --green:#059669; --green-light:#ECFDF5;
+    --amber:#D97706; --amber-light:#FFFBEB;
+    --red:#DC2626; --red-light:#FEF2F2;
+    --dark:#1A1917;
+    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;}
+  .layout{display:flex;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar{width:178px;background:var(--surface);border-right:1px solid var(--border);padding:16px 0;flex-shrink:0;}
+  .sidebar-logo{display:flex;align-items:center;gap:8px;padding:4px 16px 20px;font-weight:600;font-size:15px;color:var(--accent);}
+  .logo-icon{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
+  .sidebar-nav a{display:block;padding:8px 16px;color:var(--muted);text-decoration:none;font-size:13px;}
+  .sidebar-nav a.active{background:var(--accent-light);color:var(--accent);font-weight:500;border-right:2px solid var(--accent);}
+
+  /* Main */
+  .main{flex:1;overflow-x:auto;}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+  .topbar h1{font-size:18px;font-weight:600;}
+  .breadcrumb{font-size:11px;color:var(--muted);margin-top:2px;}
+  .breadcrumb span{color:var(--accent);}
+  .search-bar{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 12px;width:220px;font-size:12px;color:var(--muted);}
+  .content{padding:20px 24px;}
+
+  .job-meta{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;display:grid;grid-template-columns:1fr 1fr;gap:8px 40px;margin-bottom:16px;}
+  .meta-item{display:flex;gap:12px;align-items:baseline;}
+  .meta-label{font-size:11px;color:var(--muted);width:80px;flex-shrink:0;}
+  .meta-value{font-size:13px;font-weight:500;}
+  .meta-link{color:var(--accent);text-decoration:none;font-weight:500;font-size:12px;}
+
+  /* AI Banner */
+  .ai-banner{background:var(--ai-light);border:1px solid var(--ai-border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;}
+  .ai-icon{width:28px;height:28px;background:var(--ai);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-size:14px;}
+  .ai-title{font-size:12px;font-weight:600;color:var(--ai);margin-bottom:4px;}
+  .ai-body{font-size:12px;color:#4C1D95;line-height:1.6;}
+  .ai-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .ai-pill{background:#fff;border:1px solid var(--ai-border);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--ai);font-weight:500;cursor:pointer;}
+  .ai-pill.hl{background:var(--ai);color:#fff;}
+  .savings-box{display:flex;flex-direction:column;align-items:center;background:var(--green-light);border:1px solid #A7F3D0;border-radius:8px;padding:10px 14px;white-space:nowrap;text-align:center;}
+  .savings-num{font-size:20px;font-weight:700;color:var(--green);font-family:var(--mono);}
+  .savings-label{font-size:10px;color:var(--green);margin-top:2px;}
+
+  /* Insight cards */
+  .insights{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;}
+  .icard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;}
+  .icard.green{border-color:#A7F3D0;} .icard.amber{border-color:#FDE68A;} .icard.purple{border-color:var(--ai-border);}
+  .icard-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .icard-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  .icard-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .icard-val{font-size:21px;font-weight:700;font-family:var(--mono);margin-bottom:3px;}
+  .icard-sub{font-size:11px;color:var(--muted);}
+
+  /* Tabs */
+  .tabs{display:flex;background:var(--surface);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;width:fit-content;}
+  .tab{padding:10px 20px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  /* Table */
+  .tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:0 8px 8px 8px;overflow-x:auto;margin-bottom:16px;}
+  table{width:100%;border-collapse:collapse;min-width:1020px;}
+
+  /* Vendor header */
+  .vh{background:#2D2C2A;}
+  .vh th{padding:7px 7px;color:#F4F3EF;font-size:10px;font-weight:500;text-align:center;border-right:1px solid #3f3e3c;white-space:nowrap;}
+  .vh th:first-child{text-align:left;width:265px;}
+  .vh th:nth-child(2){width:58px;}
+  .vcell{display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .vname{font-size:11px;font-weight:600;}
+  .vbadge{font-size:9px;padding:1px 6px;border-radius:10px;font-weight:600;}
+  .b-best{background:#BBF7D0;color:#065F46;}
+  .b-exp{background:#FEE2E2;color:#991B1B;}
+  .b-mid{background:#3A3A38;color:#bbb;}
+  .b-warn{background:#FEF9C3;color:#92400E;}
+  .vscore{font-size:9px;color:#aaa;}
+  .sdots{display:flex;gap:1px;margin-top:1px;}
+  .sd{width:5px;height:5px;border-radius:50%;background:#444;}
+  .sd.g{background:#6EE7B7;} .sd.y{background:#FDE68A;} .sd.r{background:#FCA5A5;}
+  .vicons{display:flex;gap:4px;justify-content:center;margin-top:2px;}
+  .vib{width:20px;height:20px;border:1px solid #555;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#bbb;background:transparent;cursor:pointer;}
+
+  /* Total cost row */
+  .tcrow td{background:#F0F0EC;padding:7px 7px;font-size:11px;font-weight:600;border-bottom:2px solid var(--border);border-right:1px solid var(--border);text-align:center;font-family:var(--mono);}
+  .tcrow td:first-child{text-align:left;font-family:var(--sans);color:var(--muted);font-size:11px;}
+  .tc-best{background:var(--green-light)!important;color:var(--green);}
+  .tc-exp{background:var(--red-light)!important;color:var(--red);}
+
+  /* Item rows */
+  .ir{border-bottom:1px solid var(--border);}
+  .ir:hover{background:#FAFAF8;}
+  .ir.sel{background:#F0F4FF;}
+  .ir td{padding:9px 7px;vertical-align:top;border-right:1px solid var(--border);text-align:center;font-size:11px;}
+  .ir td:first-child{text-align:left;}
+  .ir td:nth-child(2){color:var(--muted);font-size:11px;}
+  .iname{font-weight:500;font-size:12px;margin-bottom:2px;}
+  .idesc{font-size:10px;color:var(--muted);}
+  .pc{font-family:var(--mono);font-size:11px;}
+  .pc.best{color:var(--green);font-weight:700;}
+  .pc.sel{color:var(--accent);font-weight:600;}
+  .pc.exp{color:var(--red);}
+  .pna{color:var(--muted);font-style:italic;font-size:11px;}
+  .bo{font-size:9px;color:var(--amber);font-weight:500;margin-top:2px;}
+
+  /* Tags */
+  .tag{display:inline-flex;align-items:center;gap:3px;border-radius:3px;padding:1px 5px;font-size:9px;font-weight:600;margin-top:3px;}
+  .tag.ai{background:var(--ai-light);border:1px solid var(--ai-border);color:var(--ai);}
+  .tag.warn{background:var(--amber-light);border:1px solid #FDE68A;color:var(--amber);}
+  .tag.dup{background:#FFF7ED;border:1px solid #FED7AA;color:#C2410C;}
+
+  /* Footer rows */
+  .sfrow td{background:#F9F9F7;font-size:11px;font-weight:500;padding:7px 7px;border-right:1px solid var(--border);text-align:center;color:var(--muted);font-family:var(--mono);}
+  .sfrow td:first-child{text-align:left;font-weight:600;color:var(--text);font-family:var(--sans);}
+  .sfrow .sf-best{color:var(--green);font-weight:700;}
+  .sfrow .sf-exp{color:var(--red);}
+  .gtrow td{background:var(--dark);color:#F4F3EF;font-size:12px;font-weight:600;padding:10px 7px;border-right:1px solid #333;text-align:center;font-family:var(--mono);}
+  .gtrow td:first-child{text-align:left;font-family:var(--sans);}
+  .gtrow .gt-best{color:#6EE7B7;}
+  .gtrow .gt-exp{color:#FCA5A5;}
+
+  /* Action bar */
+  .abar{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;}
+  .abar-l{font-size:12px;color:var(--muted);}
+  .abar-l strong{color:var(--text);}
+  .abar-r{display:flex;gap:8px;}
+  .btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);}
+  .btn-pri{background:var(--accent);color:#fff;}
+  .btn-out{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-ai{background:var(--ai);color:#fff;}
+  .cb{accent-color:var(--accent);width:13px;height:13px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">C</div>collective</div>
+    <nav class="sidebar-nav">
+      <a href="#">Dashboard</a><a href="#">Users</a><a href="#">Jobs</a>
+      <a href="#">Requisitions</a><a href="#" class="active">Orders</a>
+      <a href="#">Vendors</a><a href="#">Messages</a><a href="#">Company Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Order Details</h1>
+        <div class="breadcrumb">Order › Order Details › <span>Order #123455</span></div>
+      </div>
+      <div class="search-bar">🔍 Search</div>
+    </div>
+
+    <div class="content">
+
+      <div class="job-meta">
+        <div class="meta-item"><span class="meta-label"><a class="meta-link" href="#">Job #01234</a></span><span class="meta-value">Job Name: North-park office complex</span></div>
+        <div class="meta-item"><span class="meta-label"><a class="meta-link" href="#">Requisition #01287</a></span><span class="meta-value">Requested by: Tom Cruise</span></div>
+        <div class="meta-item"><span class="meta-label" style="color:var(--muted)">Tax</span><span class="meta-value">No</span></div>
+        <div class="meta-item"><span class="meta-label" style="color:var(--muted)">Due Date</span><span class="meta-value">04/02/2021</span></div>
+      </div>
+
+      <!-- AI Banner -->
+      <div class="ai-banner">
+        <div class="ai-icon">✦</div>
+        <div style="flex:1">
+          <div class="ai-title">AI Procurement Assistant · 4 recommendations</div>
+          <div class="ai-body">
+            <strong>Vendor 1 is cheapest</strong> for all items at $1,195.00 total — $84 less than the next best option. <strong>Vendors 6 & 7 are significantly overpriced</strong> ($2,450–$2,535), over 2× the market median. <strong>3 backorder risks</strong> across V1, V2 & V5/V7 may miss your 04/02 due date. <strong>4 duplicate line items</strong> detected (rows 2, 4, 6 & 8 are identical 1/2" PVC Couplings, 10ea).
+          </div>
+          <div class="ai-pills">
+            <div class="ai-pill hl">✦ Select all Vendor 1</div>
+            <div class="ai-pill">📄 Summarize all vendor notes</div>
+            <div class="ai-pill">⚠ Review backorder risk</div>
+            <div class="ai-pill">🔁 Merge duplicate lines</div>
+            <div class="ai-pill">📊 Show price history</div>
+          </div>
+        </div>
+        <div class="savings-box">
+          <div class="savings-num">$1,195</div>
+          <div class="savings-label">Vendor 1 full order<br>Cheapest option</div>
+        </div>
+      </div>
+
+      <!-- Insight Cards -->
+      <div class="insights">
+        <div class="icard green">
+          <div class="icard-head"><div class="icard-icon" style="background:#D1FAE5">💰</div><div class="icard-label">Best Full-Order Price</div></div>
+          <div class="icard-val" style="color:var(--green)">$1,195.00</div>
+          <div class="icard-sub">Vendor 1 — $84 cheaper than Vendor 2; saves $1,340 vs. Vendor 7</div>
+        </div>
+        <div class="icard amber">
+          <div class="icard-head"><div class="icard-icon" style="background:#FEF3C7">⚠️</div><div class="icard-label">Backorder Risk</div></div>
+          <div class="icard-val" style="color:var(--amber)">3 items</div>
+          <div class="icard-sub">V1 row 6, V2 row 10, V5 & V7 row 5 — avail. 09/01/2021, after due date</div>
+        </div>
+        <div class="icard purple">
+          <div class="icard-head"><div class="icard-icon" style="background:var(--ai-light)">✦</div><div class="icard-label">Overpriced Vendors</div></div>
+          <div class="icard-val" style="color:var(--ai)">V6 & V7</div>
+          <div class="icard-sub">$2,450–$2,535 total vs. $1,195–$1,382 for comparable vendors</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active">ORDER</div>
+        <div class="tab">PO</div>
+        <div class="tab">PEOPLE</div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr class="vh">
+              <th style="text-align:left">Vendor Name</th>
+              <th>Qty</th>
+              <!-- V1 cheapest -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 1</span>
+                <span class="vbadge b-best">✦ CHEAPEST</span>
+                <span class="vscore">Score 9.4/10</span>
+                <div class="sdots"><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V2 mid -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 2</span>
+                <span class="vbadge b-mid">MID-RANGE</span>
+                <span class="vscore">Score 7.8/10</span>
+                <div class="sdots"><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V3 mid -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 3</span>
+                <span class="vbadge b-mid">MID-RANGE</span>
+                <span class="vscore">Score 7.1/10</span>
+                <div class="sdots"><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V4 mid -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 4</span>
+                <span class="vbadge b-mid">MID-RANGE</span>
+                <span class="vscore">Score 7.4/10</span>
+                <div class="sdots"><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd g"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V5 mid with backorder -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 5</span>
+                <span class="vbadge b-warn">BACKORDER</span>
+                <span class="vscore" style="color:#FDE68A">Delay risk</span>
+                <div class="sdots"><div class="sd y"></div><div class="sd y"></div><div class="sd y"></div><div class="sd y"></div><div class="sd y"></div><div class="sd y"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V6 expensive -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 6</span>
+                <span class="vbadge b-exp">⚠ OVERPRICED</span>
+                <span class="vscore" style="color:#FCA5A5">2.1× median</span>
+                <div class="sdots"><div class="sd r"></div><div class="sd r"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+              <!-- V7 expensive -->
+              <th><div class="vcell">
+                <span class="vname">Vendor 7</span>
+                <span class="vbadge b-exp">⚠ OVERPRICED</span>
+                <span class="vscore" style="color:#FCA5A5">2.2× median</span>
+                <div class="sdots"><div class="sd r"></div><div class="sd r"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div><div class="sd"></div></div>
+                <div class="vicons"><button class="vib">📄</button><button class="vib">💬</button></div>
+              </div></th>
+            </tr>
+            <!-- Total Cost row -->
+            <tr class="tcrow">
+              <td>Total Cost</td><td></td>
+              <td class="tc-best">$1,195.00</td>
+              <td>$1,279.00</td>
+              <td>$1,335.00</td>
+              <td>$1,286.00</td>
+              <td>$1,382.00</td>
+              <td class="tc-exp">$2,450.00</td>
+              <td class="tc-exp">$2,535.00</td>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!-- Row 1 ✓ 6' Fluorescent light fixture x25 -->
+            <tr class="ir sel">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb" checked><div>
+                <div class="iname">6' Fluorescent light fixture</div>
+                <div class="idesc">Lorem ipsum dolor sit amet...</div>
+                <div class="tag ai">✦ V1 lowest at $18/unit — save $3–$23/unit vs others</div>
+              </div></div></td>
+              <td>25 ea</td>
+              <td class="pc sel best">$450.00</td>
+              <td class="pc">$550.00</td>
+              <td class="pc">$675.00</td>
+              <td class="pc">$575.00</td>
+              <td class="pc">$525.00</td>
+              <td class="pc exp">$950.00</td>
+              <td class="pc exp">$1,025.00</td>
+            </tr>
+
+            <!-- Row 2 — 1/2" PVC Couplings x10 (duplicate) -->
+            <tr class="ir">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb"><div>
+                <div class="iname">1/2" PVC Couplings</div>
+                <div class="tag dup">⚠ Duplicate of rows 4, 6 & 8</div>
+              </div></div></td>
+              <td>10 ea</td>
+              <td class="pc best">$28.00</td>
+              <td class="pc">$32.00</td>
+              <td class="pc">$42.00</td>
+              <td class="pc">$31.00</td>
+              <td class="pc">$34.00</td>
+              <td class="pc exp">$58.00</td>
+              <td class="pc exp">$62.00</td>
+            </tr>
+
+            <!-- Row 3 ✓ External Security Lights x2 -->
+            <tr class="ir sel">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb" checked><div>
+                <div class="iname">External Security Lights</div>
+                <div class="tag ai">✦ V3 cannot supply — only 6 vendors available</div>
+              </div></div></td>
+              <td>2 ea</td>
+              <td class="pc sel best">$290.00</td>
+              <td class="pc">$324.00</td>
+              <td class="pna">N/A</td>
+              <td class="pc">$316.00</td>
+              <td class="pc">$342.00</td>
+              <td class="pc exp">$580.00</td>
+              <td class="pc exp">$630.00</td>
+            </tr>
+
+            <!-- Row 4 — 1/2" PVC Couplings x10 (duplicate) -->
+            <tr class="ir">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb"><div>
+                <div class="iname">1/2" PVC Couplings</div>
+                <div class="tag dup">⚠ Duplicate of rows 2, 6 & 8</div>
+              </div></div></td>
+              <td>10 ea</td>
+              <td class="pc best">$28.00</td>
+              <td class="pc">$32.00</td>
+              <td class="pc">$42.00</td>
+              <td class="pc">$31.00</td>
+              <td class="pc">$34.00</td>
+              <td class="pc exp">$58.00</td>
+              <td class="pc exp">$62.00</td>
+            </tr>
+
+            <!-- Row 5 — #8 Deck Screws x25 (V5 & V7 backorder) -->
+            <tr class="ir">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb"><div>
+                <div class="iname">#8 Deck Screws</div>
+                <div class="tag ai">✦ V1 best at $4.20/unit — avoid V5 & V7 backorder</div>
+              </div></div></td>
+              <td>25 ea</td>
+              <td class="pc best">$105.00</td>
+              <td class="pc">$122.50</td>
+              <td class="pc">$150.00</td>
+              <td class="pc">$120.00</td>
+              <td class="pc">$115.00<div class="bo">📅 09/01/2021</div><div class="tag warn">⚠ Misses due date</div></td>
+              <td class="pc exp">$210.00</td>
+              <td class="pc">$115.00<div class="bo">📅 09/01/2021</div><div class="tag warn">⚠ Misses due date</div></td>
+            </tr>
+
+            <!-- Row 6 — 1/2" PVC Couplings x10 (V1 backorder, duplicate) -->
+            <tr class="ir">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb"><div>
+                <div class="iname">1/2" PVC Couplings</div>
+                <div class="tag warn">⚠ V1 on backorder — use V2 or V4 instead</div>
+                <div class="tag dup">⚠ Duplicate of rows 2, 4 & 8</div>
+              </div></div></td>
+              <td>10 ea</td>
+              <td class="pc">$28.00<div class="bo">📅 09/01/2021</div></td>
+              <td class="pc best">$32.00</td>
+              <td class="pc">$42.00</td>
+              <td class="pc">$31.00</td>
+              <td class="pc">$34.00</td>
+              <td class="pc exp">$58.00</td>
+              <td class="pc exp">$62.00</td>
+            </tr>
+
+            <!-- Row 7 ✓ #8 Deck Screws x25 (V2 & V4 N/A) -->
+            <tr class="ir sel">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb" checked><div>
+                <div class="iname">#8 Deck Screws</div>
+                <div class="tag ai">✦ V1 & V5 only in-stock options (V2 & V4 N/A)</div>
+              </div></div></td>
+              <td>25 ea</td>
+              <td class="pc sel best">$105.00</td>
+              <td class="pna">N/A</td>
+              <td class="pc">$150.00</td>
+              <td class="pna">N/A</td>
+              <td class="pc">$115.00</td>
+              <td class="pc exp">$210.00</td>
+              <td class="pc exp">$227.50</td>
+            </tr>
+
+            <!-- Row 8 — 1/2" PVC Couplings x10 (duplicate) -->
+            <tr class="ir">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb"><div>
+                <div class="iname">1/2" PVC Couplings</div>
+                <div class="tag dup">⚠ Duplicate of rows 2, 4 & 6</div>
+              </div></div></td>
+              <td>10 ea</td>
+              <td class="pc best">$28.00</td>
+              <td class="pc">$32.00</td>
+              <td class="pc">$42.00</td>
+              <td class="pc">$31.00</td>
+              <td class="pc">$34.00</td>
+              <td class="pc exp">$58.00</td>
+              <td class="pc exp">$62.00</td>
+            </tr>
+
+            <!-- Row 9 ✓ #8 Deck Screws x25 -->
+            <tr class="ir sel">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb" checked><div>
+                <div class="iname">#8 Deck Screws</div>
+                <div class="tag ai">✦ V1 best at $4.20/unit — all vendors in stock</div>
+              </div></div></td>
+              <td>25 ea</td>
+              <td class="pc sel best">$105.00</td>
+              <td class="pc">$122.50</td>
+              <td class="pc">$150.00</td>
+              <td class="pc">$120.00</td>
+              <td class="pc">$115.00</td>
+              <td class="pc exp">$210.00</td>
+              <td class="pc exp">$227.50</td>
+            </tr>
+
+            <!-- Row 10 ✓ 1/2" PVC Couplings x10 (V2 backorder) -->
+            <tr class="ir sel">
+              <td><div style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="cb" checked><div>
+                <div class="iname">1/2" PVC Couplings</div>
+                <div class="tag ai">✦ V1 best at $2.80/unit — V2 has backorder risk</div>
+              </div></div></td>
+              <td>10 ea</td>
+              <td class="pc sel best">$28.00</td>
+              <td class="pc">$32.00<div class="bo">📅 09/01/2021</div><div class="tag warn">⚠ Misses due date</div></td>
+              <td class="pc">$42.00</td>
+              <td class="pc">$31.00</td>
+              <td class="pc">$34.00</td>
+              <td class="pc exp">$58.00</td>
+              <td class="pc exp">$62.00</td>
+            </tr>
+
+          </tbody>
+          <tfoot>
+            <tr class="sfrow">
+              <td>Selected Subtotal</td><td></td>
+              <td class="sf-best">$978.00</td>
+              <td>$1,028.50</td>
+              <td>$1,017.00</td>
+              <td>$1,042.00</td>
+              <td>$1,131.00</td>
+              <td class="sf-exp">$2,008.00</td>
+              <td class="sf-exp">$2,172.00</td>
+            </tr>
+            <tr class="sfrow">
+              <td>Tax</td><td></td>
+              <td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td>
+            </tr>
+            <tr class="gtrow">
+              <td>TOTAL</td><td></td>
+              <td class="gt-best">$978.00</td>
+              <td>$1,028.50</td>
+              <td>$1,017.00</td>
+              <td>$1,042.00</td>
+              <td>$1,131.00</td>
+              <td class="gt-exp">$2,008.00</td>
+              <td class="gt-exp">$2,172.00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="abar">
+        <div class="abar-l">
+          <strong>Vendor 1 | Selected: 5/10</strong> &nbsp;·&nbsp; * Backorder and availability date applies
+        </div>
+        <div class="abar-r">
+          <button class="btn btn-ai">✦ Select All Vendor 1</button>
+          <button class="btn btn-pri">Issue PO</button>
+          <button class="btn btn-out">Send Message</button>
+          <button class="btn btn-out">Send RFQ</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>
